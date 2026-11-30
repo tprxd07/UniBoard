@@ -12,10 +12,8 @@ const StudyPage = {
     activeTab: 'pomodoro',
     isConcentrating: false,
     ambientPresets: [
-        { title: 'Tren y lluvia (noche)', url: 'https://www.youtube.com/watch?v=stzNkZL-2IE' },
-        { title: 'Metro en noche lluviosa', url: 'https://www.youtube.com/watch?v=KqVl5PIiin4' },
-        { title: 'Viaje en tren lluvioso', url: 'https://www.youtube.com/watch?v=O5nW3TxMxgw' },
-        { title: 'Tren y lluvia (aventura)', url: 'https://www.youtube.com/watch?v=GVbOcADLzm8' }
+        { title: 'Viaje en la lluvia', url: 'https://www.youtube.com/watch?v=stzNkZL-2IE' },
+        { title: 'Musica relajante', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' }
     ],
     ambientVideos: [],
 
@@ -42,6 +40,11 @@ const StudyPage = {
         <div id="concentration-overlay" class="concentration-overlay hidden">
             <div class="concentration-time" id="concentration-time">25:00</div>
             <div class="concentration-mode-label" id="concentration-mode-label">Modo estudio</div>
+            <div style="margin:16px 0;display:flex;gap:8px;align-items:center;justify-content:center;">
+                <select id="concentration-ambient" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg-input);color:var(--text);"></select>
+                <button id="concentration-play" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-secondary);">▶</button>
+            </div>
+            <div id="concentration-player" style="margin-bottom:16px;"></div>
             <div class="concentration-actions">
                 <button class="concentration-btn" id="concentration-toggle">⏸</button>
                 <button class="concentration-btn concentration-btn-exit" id="concentration-exit">✕</button>
@@ -144,8 +147,13 @@ const StudyPage = {
             <div class="card" style="text-align: left; max-width: 400px; margin: 16px auto 0;">
                 <div class="card-header"><span class="card-title">Música ambiente</span></div>
                 <div id="ambient-player" style="margin-bottom:12px;"></div>
-                <div id="ambient-list" style="display:flex;flex-direction:column;gap:8px;"></div>
-                <button class="btn btn-secondary btn-sm" id="ambient-add" style="margin-top:12px;">+ Añadir video</button>
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+                    <select id="ambient-select" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);"></select>
+                    <button id="ambient-play" title="Reproducir" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-secondary)'">▶</button>
+                    <button id="ambient-edit" title="Editar nombre" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-secondary)'">✎</button>
+                    <button id="ambient-delete" title="Eliminar" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-secondary)'">🗑</button>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="ambient-add" style="margin-top:4px;">+ Añadir video</button>
             </div>
         </div>`;
 
@@ -166,24 +174,42 @@ const StudyPage = {
         document.getElementById('btn-concentration').addEventListener('click', () => this.enterConcentration());
 
         this.loadSubjectsSelect();
-        this.renderAmbientList();
+        this.renderAmbientSelect();
         const addBtn = document.getElementById('ambient-add');
         if (addBtn) addBtn.addEventListener('click', () => this.addAmbientVideo());
+        const sel = document.getElementById('ambient-select');
+        if (sel) sel.addEventListener('change', () => {
+            const v = this.getAmbientByIndex(parseInt(sel.value));
+            if (v) this.playAmbient(v.url);
+        });
+        const playBtn = document.getElementById('ambient-play');
+        if (playBtn) playBtn.addEventListener('click', () => {
+            const v = this.getAmbientByIndex(parseInt(sel.value));
+            if (v) this.playAmbient(v.url);
+        });
+        const editBtn = document.getElementById('ambient-edit');
+        if (editBtn) editBtn.addEventListener('click', () => this.editAmbientName());
+        const delBtn = document.getElementById('ambient-delete');
+        if (delBtn) delBtn.addEventListener('click', () => this.deleteAmbientVideo());
     },
 
-    renderAmbientList() {
-        const container = document.getElementById('ambient-list');
-        if (!container) return;
-        const all = [...this.ambientPresets, ...this.ambientVideos];
-        container.innerHTML = all.map((v, i) => `
-            <button class="btn btn-secondary btn-sm ambient-item" data-index="${i}" style="text-align:left;">${v.title}</button>
-        `).join('');
-        container.querySelectorAll('.ambient-item').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const v = all[parseInt(btn.dataset.index)];
-                this.playAmbient(v.url);
-            });
-        });
+    getAllAmbient() {
+        return [...this.ambientPresets, ...this.ambientVideos];
+    },
+
+    getAmbientByIndex(i) {
+        const all = this.getAllAmbient();
+        return all[i] || null;
+    },
+
+    renderAmbientSelect() {
+        const sel = document.getElementById('ambient-select');
+        if (!sel) return;
+        const all = this.getAllAmbient();
+        const prev = sel.value;
+        sel.innerHTML = all.map((v, i) => `<option value="${i}">${v.title}</option>`).join('');
+        if (prev && parseInt(prev) < all.length) sel.value = prev;
+        if (sel.value === '' && all.length) sel.value = '0';
     },
 
     playAmbient(url) {
@@ -192,6 +218,14 @@ const StudyPage = {
         const embed = this.youtubeEmbed(url);
         if (!embed) { player.innerHTML = '<p style="color:var(--text-secondary);font-size:13px;">URL no válida</p>'; return; }
         player.innerHTML = `<iframe width="100%" height="200" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
+    },
+
+    playConcentrationAmbient(url) {
+        const player = document.getElementById('concentration-player');
+        if (!player) return;
+        const embed = this.youtubeEmbed(url);
+        if (!embed) { player.innerHTML = ''; return; }
+        player.innerHTML = `<iframe width="280" height="158" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
     },
 
     youtubeEmbed(url) {
@@ -206,7 +240,62 @@ const StudyPage = {
         if (!this.youtubeEmbed(url)) { alert('Enlace de YouTube no válido'); return; }
         this.ambientVideos.push({ title, url });
         localStorage.setItem('study_ambient_videos', JSON.stringify(this.ambientVideos));
-        this.renderAmbientList();
+        this.renderAmbientSelect();
+    },
+
+    editAmbientName() {
+        const sel = document.getElementById('ambient-select');
+        if (!sel) return;
+        const idx = parseInt(sel.value);
+        const presetCount = this.ambientPresets.length;
+        if (idx < presetCount) { alert('No se puede editar un tema predefinido'); return; }
+        const customIdx = idx - presetCount;
+        const v = this.ambientVideos[customIdx];
+        if (!v) return;
+        const newName = prompt('Nuevo nombre:', v.title);
+        if (!newName) return;
+        v.title = newName;
+        localStorage.setItem('study_ambient_videos', JSON.stringify(this.ambientVideos));
+        this.renderAmbientSelect();
+        sel.value = idx;
+    },
+
+    deleteAmbientVideo() {
+        const sel = document.getElementById('ambient-select');
+        if (!sel) return;
+        const idx = parseInt(sel.value);
+        const presetCount = this.ambientPresets.length;
+        if (idx < presetCount) { alert('No se puede eliminar un tema predefinido'); return; }
+        const customIdx = idx - presetCount;
+        const v = this.ambientVideos[customIdx];
+        if (!v) return;
+        this.showConfirmModal(`¿Estás seguro que quieres borrar el video "${v.title}"?`, () => {
+            this.ambientVideos.splice(customIdx, 1);
+            localStorage.setItem('study_ambient_videos', JSON.stringify(this.ambientVideos));
+            this.renderAmbientSelect();
+            const player = document.getElementById('ambient-player');
+            if (player) player.innerHTML = '';
+        });
+    },
+
+    showConfirmModal(message, onConfirm) {
+        const existing = document.getElementById('ambient-confirm-modal');
+        if (existing) existing.remove();
+        const modal = document.createElement('div');
+        modal.id = 'ambient-confirm-modal';
+        modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:9999;';
+        modal.innerHTML = `
+            <div style="background:var(--bg-card);padding:24px;border-radius:12px;max-width:400px;width:90%;text-align:center;">
+                <p style="margin-bottom:20px;font-size:15px;">${message}</p>
+                <div style="display:flex;gap:12px;justify-content:center;">
+                    <button id="ambient-cancel" class="btn btn-secondary btn-sm">Cancelar</button>
+                    <button id="ambient-confirm" class="btn btn-sm" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;">Confirmar</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById('ambient-cancel').addEventListener('click', () => modal.remove());
+        document.getElementById('ambient-confirm').addEventListener('click', () => { modal.remove(); onConfirm(); });
     },
 
     formatTime(seconds) {
@@ -377,6 +466,21 @@ const StudyPage = {
 
         document.getElementById('concentration-toggle').onclick = () => this.toggleTimer();
         document.getElementById('concentration-exit').onclick = () => this.exitConcentration();
+
+        const csel = document.getElementById('concentration-ambient');
+        if (csel) {
+            const all = this.getAllAmbient();
+            csel.innerHTML = all.map((v, i) => `<option value="${i}">${v.title}</option>`).join('');
+            csel.onchange = () => {
+                const v = this.getAmbientByIndex(parseInt(csel.value));
+                if (v) this.playConcentrationAmbient(v.url);
+            };
+        }
+        const cplay = document.getElementById('concentration-play');
+        if (cplay) cplay.onclick = () => {
+            const v = this.getAmbientByIndex(parseInt(csel.value));
+            if (v) this.playConcentrationAmbient(v.url);
+        };
 
         try { document.documentElement.requestFullscreen(); } catch (e) {}
     },
