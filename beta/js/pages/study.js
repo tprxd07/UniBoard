@@ -81,7 +81,9 @@ const StudyPage = {
         const container = document.getElementById('study-content');
         if (tab === 'pomodoro') this.renderPomodoro(container);
         else if (tab === 'sessions') this.renderSessionsTab(container);
-        else this.renderStatsTab(container);
+        else {
+            DB.getSubjects().then(s => { this._subjects = s; this.renderStatsTab(container); }).catch(() => this.renderStatsTab(container));
+        }
     },
 
     // ============ POMODORO ============
@@ -697,27 +699,99 @@ const StudyPage = {
 
     // ============ STATS ============
     renderStatsTab(container) {
+        if (!this.statsPeriod) this.statsPeriod = 'week';
+        if (this.statsSubject === undefined) this.statsSubject = null;
         const now = new Date();
-        const last7 = [];
-        for (let i = 6; i >= 0; i--) {
-            const d = Utils.addDays(now, -i);
-            const mins = this.sessions.filter(s => Utils.isSameDay(new Date(s.date), d)).reduce((sum, s) => sum + (s.duration || 0), 0);
-            last7.push({ day: Utils.getDayName(d, true), minutes: mins });
+        const period = this.statsPeriod;
+        let filtered = this.sessions.slice();
+        if (period === 'week') {
+            const weekAgo = Utils.addDays(now, -7);
+            filtered = filtered.filter(s => new Date(s.date) >= weekAgo);
+        } else if (period === 'month') {
+            const monthAgo = Utils.addDays(now, -30);
+            filtered = filtered.filter(s => new Date(s.date) >= monthAgo);
         }
-        const maxM = Math.max(...last7.map(d => d.minutes), 1);
 
+        const subjectColor = (name) => {
+            const s = (this._subjects || []).find(x => x.name === name);
+            return (s && s.color) || 'var(--primary)';
+        };
+
+        const groupBy = (key) => {
+            const map = {};
+            filtered.forEach(s => {
+                const k = s[key] || 'Sin asignar';
+                map[k] = (map[k] || 0) + (s.duration || 0);
+            });
+            return map;
+        };
+
+        const total = filtered.reduce((sum, s) => sum + (s.duration || 0), 0) || 1;
+
+        // Drill-down: temas de una asignatura
+        if (this.statsSubject) {
+            const subj = this.statsSubject;
+            const topicMap = {};
+            filtered.filter(s => (s.subject || 'Sin asignar') === subj).forEach(s => {
+                const t = s.topics || 'Sin tema';
+                topicMap[t] = (topicMap[t] || 0) + (s.duration || 0);
+            });
+            const entries = Object.entries(topicMap).sort((a,b) => b[1]-a[1]);
+            const color = subjectColor(subj);
+            container.innerHTML = `
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                    <h4 style="font-size:14px;">${subj} — Temas</h4>
+                    <button class="btn btn-ghost btn-sm" id="stats-back">← Volver</button>
+                </div>
+                <div style="display:flex;gap:8px;margin-bottom:16px;">
+                    <button class="btn btn-sm ${period==='week'?'btn-primary':'btn-ghost'}" data-period="week">Semana</button>
+                    <button class="btn btn-sm ${period==='month'?'btn-primary':'btn-ghost'}" data-period="month">Mes</button>
+                    <button class="btn btn-sm ${period==='total'?'btn-primary':'btn-ghost'}" data-period="total">Total</button>
+                </div>
+                ${entries.length ? entries.map(([name, mins]) => `
+                    <div style="margin-bottom:12px;">
+                        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                            <span>${name}</span>
+                            <span>${mins} min (${Math.round(mins/total*100)}%)</span>
+                        </div>
+                        <div style="height:10px;background:var(--bg-input);border-radius:5px;overflow:hidden;">
+                            <div style="height:100%;width:${Math.round(mins/total*100)}%;background:${color};border-radius:5px;"></div>
+                        </div>
+                    </div>
+                `).join('') : '<p style="color:var(--text-secondary);font-size:13px;">Sin datos</p>'}
+            </div>`;
+            container.querySelector('#stats-back')?.addEventListener('click', () => { this.statsSubject = null; this.renderStatsTab(container); });
+            container.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => { this.statsPeriod = b.dataset.period; this.renderStatsTab(container); }));
+            return;
+        }
+
+        // Asignaturas
+        const subjectMap = groupBy('subject');
+        const entries = Object.entries(subjectMap).sort((a,b) => b[1]-a[1]);
         container.innerHTML = `
         <div class="card">
-            <h4 style="font-size: 14px; margin-bottom: 16px;">Últimos 7 días</h4>
-            <div class="stat-chart">
-                ${last7.map(d => `
-                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
-                        <div class="stat-bar" style="width: 100%; height: ${(d.minutes / maxM) * 100}%; background: var(--primary);"></div>
-                        <div class="stat-bar-label">${d.day}</div>
-                    </div>
-                `).join('')}
+            <h4 style="font-size: 14px; margin-bottom: 16px;">Estadísticas por asignatura</h4>
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+                <button class="btn btn-sm ${period==='week'?'btn-primary':'btn-ghost'}" data-period="week">Semana</button>
+                <button class="btn btn-sm ${period==='month'?'btn-primary':'btn-ghost'}" data-period="month">Mes</button>
+                <button class="btn btn-sm ${period==='total'?'btn-primary':'btn-ghost'}" data-period="total">Total</button>
             </div>
+            ${entries.length ? entries.map(([name, mins]) => `
+                <div class="stat-subject" data-subject="${name}" style="margin-bottom:12px;cursor:pointer;">
+                    <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
+                        <span style="display:flex;align-items:center;gap:8px;"><span style="width:12px;height:12px;border-radius:3px;background:${subjectColor(name)};display:inline-block;"></span>${name}</span>
+                        <span>${mins} min (${Math.round(mins/total*100)}%)</span>
+                    </div>
+                    <div style="height:10px;background:var(--bg-input);border-radius:5px;overflow:hidden;">
+                        <div style="height:100%;width:${Math.round(mins/total*100)}%;background:${subjectColor(name)};border-radius:5px;"></div>
+                    </div>
+                </div>
+            `).join('') : '<p style="color:var(--text-secondary);font-size:13px;">Sin datos</p>'}
+            <p style="font-size:12px;color:var(--text-secondary);margin-top:12px;">Total: ${total === 1 ? 0 : total} min · Haz clic en una asignatura para ver temas</p>
         </div>`;
+        container.querySelectorAll('[data-period]').forEach(b => b.addEventListener('click', () => { this.statsPeriod = b.dataset.period; this.renderStatsTab(container); }));
+        container.querySelectorAll('.stat-subject').forEach(el => el.addEventListener('click', () => { this.statsSubject = el.dataset.subject; this.renderStatsTab(container); }));
     },
 
     async loadSubjectsSelect() {
