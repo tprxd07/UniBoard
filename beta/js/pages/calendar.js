@@ -5,6 +5,8 @@ const CalendarPage = {
     groups: [],
     tasks: [],
     exams: [],
+    holidays: [],
+    attendance: [],
     editingEvent: null,
     editingGroup: null,
     _collapsedTodos: {},
@@ -23,6 +25,7 @@ const CalendarPage = {
                     <button class="btn btn-primary btn-sm" id="cal-today">Hoy</button>
                     <div class="calendar-topbar-buttons">
                         <button class="btn btn-primary btn-sm" id="btn-add-event">+ Añadir evento</button>
+                        <button class="btn btn-ghost btn-sm" id="btn-add-holiday">+ Festivo</button>
                         <button class="btn btn-primary btn-sm" id="btn-manage-groups">Modificar grupo</button>
                     </div>
                 </div>
@@ -76,6 +79,7 @@ const CalendarPage = {
         });
         document.getElementById('btn-add-event').addEventListener('click', () => this.openEventModal());
         document.getElementById('btn-manage-groups').addEventListener('click', () => this.openGroupModal());
+        document.getElementById('btn-add-holiday').addEventListener('click', () => this.openHolidayModal());
 
         // Delegated clicks for rendered grids (DOMPurify strips inline onclick)
         document.getElementById('calendar-container').addEventListener('click', (e) => {
@@ -116,8 +120,8 @@ const CalendarPage = {
         const title = document.getElementById('cal-title');
 
         try {
-            [this.events, this.groups, this.tasks, this.exams] = await Promise.all([
-                DB.getEvents(), DB.getGroups(), DB.getTasks(), DB.getExams()
+            [this.events, this.groups, this.tasks, this.exams, this.holidays, this.attendance] = await Promise.all([
+                DB.getEvents(), DB.getGroups(), DB.getTasks(), DB.getExams(), DB.getHolidays(), DB.getAttendance()
             ]);
             this.subjects_cache = await DB.getSubjects().catch(() => []);
         } catch (e) {
@@ -193,6 +197,170 @@ const CalendarPage = {
     getSubjectColor(name) {
         const s = this.subjects_cache && this.subjects_cache.find(s => s.name === name);
         return s ? s.color || '#6C5CE7' : '#6C5CE7';
+    },
+
+    isHoliday(dateStr, date) {
+        if (date.getDay() === 0 || date.getDay() === 6) return true;
+        return (this.holidays || []).some(h => h.date === dateStr);
+    },
+
+    getHolidayName(dateStr, date) {
+        const h = (this.holidays || []).find(h => h.date === dateStr);
+        if (h) return h.name || 'Festivo';
+        if (date.getDay() === 0) return 'Domingo';
+        if (date.getDay() === 6) return 'Sábado';
+        return '';
+    },
+
+    // ============ HOLIDAYS ============
+    openHolidayModal() {
+        const list = (this.holidays || []).slice().sort((a, b) => a.date.localeCompare(b.date));
+        const listHtml = list.length
+            ? list.map(h => `
+                <div class="holiday-row">
+                    <div class="holiday-row-info">
+                        <span class="holiday-row-name">${Utils.escapeHTML(h.name || 'Festivo')}</span>
+                        <span class="holiday-row-date">${Utils.formatDate(new Date(h.date + 'T00:00:00'), 'medium')}</span>
+                    </div>
+                    <button class="btn-icon btn-sm" onclick="CalendarPage.deleteHoliday('${h.id}')" title="Eliminar festivo">${Icons.trash}</button>
+                </div>`).join('')
+            : '<p class="holiday-empty">Todavía no has añadido festivos personalizados. Los sábados y domingos ya cuentan como festivos.</p>';
+
+        const current = this.currentDate || new Date();
+        const defaultDate = `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, '0')}-${String(current.getDate()).padStart(2, '0')}`;
+
+        const bodyHtml = `
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="holiday-date" value="${defaultDate}">
+                </div>
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="holiday-name" placeholder="Festivo" maxlength="60">
+                </div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="CalendarPage.saveHoliday()">Añadir festivo</button>
+            <div class="holiday-list">
+                <h4 class="holiday-list-title">Festivos personalizados</h4>
+                ${listHtml}
+            </div>
+            <div class="modal-custom-footer">
+                <div class="modal-footer-right">
+                    <button class="btn btn-ghost modal-close" onclick="Utils.closeModal()">Cerrar</button>
+                </div>
+            </div>`;
+
+        const modal = document.getElementById('modal');
+        document.getElementById('modal-title').textContent = 'Festivos';
+        document.getElementById('modal-body').innerHTML = Utils.sanitize(bodyHtml);
+        document.getElementById('modal-confirm').classList.add('hidden');
+        document.querySelector('.modal-footer .btn-ghost').classList.add('hidden');
+        modal.classList.remove('hidden');
+
+        modal.querySelectorAll('.modal-close').forEach(btn => {
+            btn.addEventListener('click', () => { modal.classList.add('hidden'); this.resetModalFooter(); });
+        });
+        modal.querySelector('.modal-overlay').addEventListener('click', () => {
+            modal.classList.add('hidden'); this.resetModalFooter();
+        });
+    },
+
+    async saveHoliday() {
+        const date = document.getElementById('holiday-date').value;
+        const nameInput = document.getElementById('holiday-name');
+        const name = (nameInput.value || '').trim() || 'Festivo';
+        if (!date) { Utils.showToast('Elige una fecha', 'error'); return; }
+        if ((this.holidays || []).some(h => h.date === date)) {
+            Utils.showToast('Ese día ya está marcado como festivo', 'error');
+            return;
+        }
+        try {
+            await DB.addHoliday({ date, name });
+            this.holidays = await DB.getHolidays();
+            await this.renderCalendar();
+            Utils.showToast('Festivo añadido', 'success');
+            this.openHolidayModal();
+        } catch (e) { Utils.showToast('Error al añadir festivo', 'error'); }
+    },
+
+    async deleteHoliday(id) {
+        try {
+            await DB.deleteHoliday(id);
+            this.holidays = (this.holidays || []).filter(h => h.id !== id);
+            await this.renderCalendar();
+            Utils.showToast('Festivo eliminado', 'success');
+            this.openHolidayModal();
+        } catch (e) { Utils.showToast('Error al eliminar festivo', 'error'); }
+    },
+
+    // ============ ATTENDANCE ============
+    getAttendanceFor(dateStr, subjectId) {
+        return (this.attendance || []).find(a => a.date === dateStr && a.subjectId === subjectId) || null;
+    },
+
+    renderAttendancePanel(dateStr) {
+        const subjects = this.subjects_cache || [];
+        if (!subjects.length) {
+            return `<div class="attendance-panel" id="attendance-panel">
+                <div class="attendance-header">
+                    <span class="attendance-title">Asistencia</span>
+                </div>
+                <p class="attendance-empty">Añade asignaturas para poder registrar tu asistencia diaria.</p>
+            </div>`;
+        }
+
+        const rows = subjects.map(s => {
+            const rec = this.getAttendanceFor(dateStr, s.id);
+            const state = rec ? (rec.present ? 'present' : 'absent') : '';
+            return `<div class="attendance-row">
+                <span class="attendance-dot" style="background:${s.color || '#6C5CE7'};"></span>
+                <span class="attendance-name">${Utils.escapeHTML(s.name)}</span>
+                <div class="attendance-actions">
+                    <button class="attendance-btn present${state === 'present' ? ' active' : ''}" onclick="CalendarPage.markAttendance('${dateStr}','${s.id}',true)" title="Asistí">${Icons.check}<span>Asistí</span></button>
+                    <button class="attendance-btn absent${state === 'absent' ? ' active' : ''}" onclick="CalendarPage.markAttendance('${dateStr}','${s.id}',false)" title="Falté">${Icons.x}<span>Falté</span></button>
+                </div>
+            </div>`;
+        }).join('');
+
+        const marked = subjects.filter(s => this.getAttendanceFor(dateStr, s.id)).length;
+        const present = subjects.filter(s => {
+            const r = this.getAttendanceFor(dateStr, s.id);
+            return r && r.present;
+        }).length;
+        const summary = marked
+            ? `${present} asistida${present === 1 ? '' : 's'} · ${marked - present} falta${marked - present === 1 ? '' : 's'}`
+            : 'Sin registrar';
+
+        return `<div class="attendance-panel" id="attendance-panel">
+            <div class="attendance-header">
+                <span class="attendance-title">Asistencia</span>
+                <span class="attendance-summary">${summary}</span>
+            </div>
+            <div class="attendance-list">${rows}</div>
+        </div>`;
+    },
+
+    async markAttendance(dateStr, subjectId, present) {
+        const rec = this.getAttendanceFor(dateStr, subjectId);
+        try {
+            if (rec && rec.present === present) {
+                await DB.removeAttendance(dateStr, subjectId);
+                this.attendance = this.attendance.filter(a => !(a.date === dateStr && a.subjectId === subjectId));
+            } else {
+                await DB.setAttendance(dateStr, subjectId, present);
+                if (rec) rec.present = present;
+                else this.attendance.push({ date: dateStr, subjectId, present });
+            }
+            const panel = document.getElementById('attendance-panel');
+            if (panel) {
+                const wrapper = document.createElement('div');
+                wrapper.innerHTML = Utils.sanitize(this.renderAttendancePanel(dateStr));
+                panel.replaceWith(wrapper.firstElementChild);
+            }
+        } catch (e) {
+            Utils.showToast('Error al guardar la asistencia', 'error');
+        }
     },
 
     getTaskColor(priority) {
@@ -303,6 +471,7 @@ const CalendarPage = {
 
                 let classes = 'calendar-day';
                 if (isToday) classes += ' today';
+                if (this.isHoliday(d.dateStr, date)) classes += ' holiday';
 
                 // Build event chips: number stays at the top, chips flow below
                 // sorted chronologically. Max MAX_CHIPS per day - anything that
@@ -350,8 +519,9 @@ const CalendarPage = {
                 chips.sort((a, b) => a.key - b.key);
                 const eventsHtml = chips.slice(0, MAX_CHIPS).map(c => c.html).join('');
 
+                const customHoliday = (this.holidays || []).find(h => h.date === d.dateStr);
                 html += `<div class="${classes}" data-date="${d.dateStr}" data-goto-day="${d.dateStr}">
-                    <div class="calendar-day-number"><span class="calendar-day-num">${d.day}</span></div>
+                    <div class="calendar-day-number"><span class="calendar-day-num">${d.day}</span>${customHoliday ? `<span class="calendar-holiday-label">${Utils.escapeHTML(customHoliday.name || 'Festivo')}</span>` : ''}</div>
                     <div class="calendar-day-events">${eventsHtml}</div>
                 </div>`;
             });
@@ -452,9 +622,10 @@ const CalendarPage = {
 
         let html = '<div class="calendar-scroll-container"><div class="calendar-grid-container week-view">';
         html += '<div class="calendar-grid-header-corner" style="border-bottom:1px solid var(--border);"></div>';
-        days.forEach(d => {
+        days.forEach((d, i) => {
             const isToday = Utils.isToday(d);
-            html += `<div class="calendar-grid-header-day${isToday ? ' today' : ''}" style="border-bottom:1px solid var(--border);">${Utils.getDayName(d, true)} ${d.getDate()}</div>`;
+            const isHoliday = this.isHoliday(dayDateStrs[i], d);
+            html += `<div class="calendar-grid-header-day${isToday ? ' today' : ''}${isHoliday ? ' holiday' : ''}" style="border-bottom:1px solid var(--border);">${Utils.getDayName(d, true)} ${d.getDate()}</div>`;
         });
 
         if (multiDayEvents.length > 0) {
@@ -593,7 +764,14 @@ const CalendarPage = {
 
         const columns = this._layoutOverlapping(items);
 
-        let html = '<div class="calendar-scroll-container"><div class="calendar-grid-container">';
+        const dayDateStr = `${this.currentDate.getFullYear()}-${String(this.currentDate.getMonth() + 1).padStart(2, '0')}-${String(this.currentDate.getDate()).padStart(2, '0')}`;
+        const holidayName = this.isHoliday(dayDateStr, this.currentDate) ? this.getHolidayName(dayDateStr, this.currentDate) : '';
+
+        let html = this.renderAttendancePanel(dayDateStr);
+        if (holidayName) {
+            html += `<div class="calendar-holiday-banner">${Utils.escapeHTML(holidayName)} · día festivo</div>`;
+        }
+        html += '<div class="calendar-scroll-container"><div class="calendar-grid-container">';
         html += '<div class="calendar-grid-hours">';
         for (let h = 0; h <= 23; h++) {
             html += `<div class="calendar-grid-hour-label">${String(h).padStart(2, '0')}:00</div>`;
