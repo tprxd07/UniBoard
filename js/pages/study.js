@@ -41,8 +41,8 @@ const StudyPage = {
             <div class="concentration-time" id="concentration-time">25:00</div>
             <div class="concentration-mode-label" id="concentration-mode-label">Modo estudio</div>
             <div style="margin:16px 0;display:flex;gap:8px;align-items:center;justify-content:center;">
-                <select id="concentration-ambient" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg-input);color:var(--text);"></select>
                 <button id="concentration-play" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-secondary);">▶</button>
+                <select id="concentration-ambient" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--bg-input);color:var(--text);"></select>
             </div>
             <div id="concentration-player" style="margin-bottom:16px;"></div>
             <div class="concentration-actions">
