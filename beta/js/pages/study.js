@@ -184,8 +184,15 @@ const StudyPage = {
         });
         const playBtn = document.getElementById('ambient-play');
         if (playBtn) playBtn.addEventListener('click', () => {
-            const v = this.getAmbientByIndex(parseInt(sel.value));
-            if (v) this.playAmbient(v.url);
+            const player = document.getElementById('ambient-player');
+            if (player && player.querySelector('iframe')) {
+                player.style.display = 'none';
+                player.innerHTML = '';
+                playBtn.textContent = '▶';
+            } else {
+                const v = this.getAmbientByIndex(parseInt(sel.value));
+                if (v) { this.playAmbient(v.url); playBtn.textContent = '⏸'; }
+            }
         });
         const editBtn = document.getElementById('ambient-edit');
         if (editBtn) editBtn.addEventListener('click', () => this.editAmbientName());
