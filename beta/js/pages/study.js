@@ -224,7 +224,8 @@ const StudyPage = {
         if (!player) return;
         const cplayer = document.getElementById('concentration-player');
         if (cplayer) { cplayer.style.display = 'none'; cplayer.innerHTML = ''; }
-        const embed = this.youtubeEmbed(url);
+        const randomStart = url.includes('n61ULEU7CO0');
+        const embed = this.youtubeEmbed(url, randomStart);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
         player.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
@@ -235,15 +236,23 @@ const StudyPage = {
         if (!player) return;
         const aplayer = document.getElementById('ambient-player');
         if (aplayer) { aplayer.style.display = 'none'; aplayer.innerHTML = ''; }
-        const embed = this.youtubeEmbed(url);
+        const randomStart = url.includes('n61ULEU7CO0');
+        const embed = this.youtubeEmbed(url, randomStart);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
         player.innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
     },
 
-    youtubeEmbed(url) {
+    youtubeEmbed(url, randomStart) {
         const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
-        return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1` : null;
+        if (!m) return null;
+        const id = m[1];
+        let src = `https://www.youtube.com/embed/${id}?autoplay=1&loop=1&playlist=${id}`;
+        if (randomStart) {
+            const start = Math.floor(Math.random() * 300);
+            src += `&start=${start}`;
+        }
+        return src;
     },
 
     addAmbientVideo() {
