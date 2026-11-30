@@ -11,6 +11,11 @@ const StudyPage = {
     settings: { work: 25, break: 5, longBreak: 15 },
     activeTab: 'pomodoro',
     isConcentrating: false,
+    ambientPresets: [
+        { title: 'Lofi Girl - beats to relax/study to', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
+        { title: 'Lofi hip hop - chill study mix', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A' }
+    ],
+    ambientVideos: [],
 
     render() {
         return `
@@ -44,6 +49,7 @@ const StudyPage = {
 
     async init() {
         this.activeTab = 'pomodoro';
+        try { this.ambientVideos = JSON.parse(localStorage.getItem('study_ambient_videos') || '[]'); } catch (e) { this.ambientVideos = []; }
         await this.loadSettings();
 
         document.querySelectorAll('.tab').forEach(tab => {
@@ -132,6 +138,13 @@ const StudyPage = {
                 </div>
                 <button class="btn btn-primary btn-sm" id="save-study-timer">Guardar</button>
             </div>
+
+            <div class="card" style="text-align: left; max-width: 400px; margin: 16px auto 0;">
+                <div class="card-header"><span class="card-title">Música ambiente</span></div>
+                <div id="ambient-player" style="margin-bottom:12px;"></div>
+                <div id="ambient-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+                <button class="btn btn-secondary btn-sm" id="ambient-add" style="margin-top:12px;">+ Añadir video</button>
+            </div>
         </div>`;
 
         document.getElementById('save-study-timer').addEventListener('click', () => this.savePomodoroSettings());
@@ -151,6 +164,47 @@ const StudyPage = {
         document.getElementById('btn-concentration').addEventListener('click', () => this.enterConcentration());
 
         this.loadSubjectsSelect();
+        this.renderAmbientList();
+        const addBtn = document.getElementById('ambient-add');
+        if (addBtn) addBtn.addEventListener('click', () => this.addAmbientVideo());
+    },
+
+    renderAmbientList() {
+        const container = document.getElementById('ambient-list');
+        if (!container) return;
+        const all = [...this.ambientPresets, ...this.ambientVideos];
+        container.innerHTML = all.map((v, i) => `
+            <button class="btn btn-secondary btn-sm ambient-item" data-index="${i}" style="text-align:left;">${v.title}</button>
+        `).join('');
+        container.querySelectorAll('.ambient-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const v = all[parseInt(btn.dataset.index)];
+                this.playAmbient(v.url);
+            });
+        });
+    },
+
+    playAmbient(url) {
+        const player = document.getElementById('ambient-player');
+        if (!player) return;
+        const embed = this.youtubeEmbed(url);
+        if (!embed) { player.innerHTML = '<p style="color:var(--text-secondary);font-size:13px;">URL no válida</p>'; return; }
+        player.innerHTML = `<iframe width="100%" height="200" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
+    },
+
+    youtubeEmbed(url) {
+        const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+        return m ? `https://www.youtube.com/embed/${m[1]}?autoplay=1` : null;
+    },
+
+    addAmbientVideo() {
+        const url = prompt('Pega el enlace de YouTube:');
+        if (!url) return;
+        const title = prompt('Nombre del video:') || 'Video personalizado';
+        if (!this.youtubeEmbed(url)) { alert('Enlace de YouTube no válido'); return; }
+        this.ambientVideos.push({ title, url });
+        localStorage.setItem('study_ambient_videos', JSON.stringify(this.ambientVideos));
+        this.renderAmbientList();
     },
 
     formatTime(seconds) {
