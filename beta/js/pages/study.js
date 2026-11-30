@@ -12,8 +12,8 @@ const StudyPage = {
     activeTab: 'pomodoro',
     isConcentrating: false,
     ambientPresets: [
-        { title: 'Viaje en la lluvia', url: 'https://www.youtube.com/watch?v=stzNkZL-2IE' },
-        { title: 'Musica relajante', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' }
+        { title: 'Viaje en la lluvia', url: 'https://www.youtube.com/watch?v=5cWfYJuRFl8' },
+        { title: 'Musica relajante', url: 'https://www.youtube.com/watch?v=o9Cwx06V2Cc' }
     ],
     ambientVideos: [],
 
