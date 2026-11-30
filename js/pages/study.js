@@ -13,7 +13,7 @@ const StudyPage = {
     isConcentrating: false,
     ambientPresets: [
         { title: 'Viaje en la lluvia', url: 'https://www.youtube.com/watch?v=5cWfYJuRFl8' },
-        { title: 'Musica relajante', url: 'https://www.youtube.com/watch?v=o9Cwx06V2Cc' }
+        { title: 'Musica relajante', url: 'https://www.youtube.com/watch?v=n61ULEU7CO0' }
     ],
     ambientVideos: [],
 
@@ -224,6 +224,8 @@ const StudyPage = {
     playAmbient(url) {
         const player = document.getElementById('ambient-player');
         if (!player) return;
+        const cplayer = document.getElementById('concentration-player');
+        if (cplayer) { cplayer.style.display = 'none'; cplayer.innerHTML = ''; }
         const embed = this.youtubeEmbed(url);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
@@ -233,6 +235,8 @@ const StudyPage = {
     playConcentrationAmbient(url) {
         const player = document.getElementById('concentration-player');
         if (!player) return;
+        const aplayer = document.getElementById('ambient-player');
+        if (aplayer) { aplayer.style.display = 'none'; aplayer.innerHTML = ''; }
         const embed = this.youtubeEmbed(url);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
@@ -471,6 +475,10 @@ const StudyPage = {
     // ============ CONCENTRATION MODE ============
     enterConcentration() {
         this.isConcentrating = true;
+        const aplayer = document.getElementById('ambient-player');
+        if (aplayer) { aplayer.style.display = 'none'; aplayer.innerHTML = ''; }
+        const playBtn = document.getElementById('ambient-play');
+        if (playBtn) playBtn.textContent = '▶';
         const overlay = document.getElementById('concentration-overlay');
         overlay.classList.remove('hidden');
         this.updateConcentrationModeLabel();
@@ -489,8 +497,15 @@ const StudyPage = {
         }
         const cplay = document.getElementById('concentration-play');
         if (cplay) cplay.onclick = () => {
-            const v = this.getAmbientByIndex(parseInt(csel.value));
-            if (v) this.playConcentrationAmbient(v.url);
+            const cplayer = document.getElementById('concentration-player');
+            if (cplayer && cplayer.querySelector('iframe')) {
+                cplayer.style.display = 'none';
+                cplayer.innerHTML = '';
+                cplay.textContent = '▶';
+            } else {
+                const v = this.getAmbientByIndex(parseInt(csel.value));
+                if (v) { this.playConcentrationAmbient(v.url); cplay.textContent = '⏸'; }
+            }
         };
 
         try { document.documentElement.requestFullscreen(); } catch (e) {}
@@ -498,6 +513,10 @@ const StudyPage = {
 
     exitConcentration() {
         this.isConcentrating = false;
+        const cplayer = document.getElementById('concentration-player');
+        if (cplayer) { cplayer.style.display = 'none'; cplayer.innerHTML = ''; }
+        const cplay = document.getElementById('concentration-play');
+        if (cplay) cplay.textContent = '▶';
         document.getElementById('concentration-overlay').classList.add('hidden');
         try { document.exitFullscreen(); } catch (e) {}
     },
