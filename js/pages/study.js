@@ -12,8 +12,10 @@ const StudyPage = {
     activeTab: 'pomodoro',
     isConcentrating: false,
     ambientPresets: [
-        { title: 'Lofi Girl - beats to relax/study to', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk' },
-        { title: 'Lofi hip hop - chill study mix', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A' }
+        { title: 'Tren y lluvia (noche)', url: 'https://www.youtube.com/watch?v=stzNkZL-2IE' },
+        { title: 'Metro en noche lluviosa', url: 'https://www.youtube.com/watch?v=KqVl5PIiin4' },
+        { title: 'Viaje en tren lluvioso', url: 'https://www.youtube.com/watch?v=O5nW3TxMxgw' },
+        { title: 'Tren y lluvia (aventura)', url: 'https://www.youtube.com/watch?v=GVbOcADLzm8' }
     ],
     ambientVideos: [],
 
