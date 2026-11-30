@@ -146,7 +146,7 @@ const StudyPage = {
 
             <div class="card" style="text-align: left; max-width: 400px; margin: 16px auto 0;">
                 <div class="card-header"><span class="card-title">Música ambiente</span></div>
-                <div id="ambient-player" style="margin-bottom:12px;"></div>
+                <div id="ambient-player" style="margin-bottom:12px;display:none;"></div>
                 <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
                     <select id="ambient-select" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);"></select>
                     <button id="ambient-play" title="Reproducir" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-secondary)'">▶</button>
@@ -216,7 +216,8 @@ const StudyPage = {
         const player = document.getElementById('ambient-player');
         if (!player) return;
         const embed = this.youtubeEmbed(url);
-        if (!embed) { player.innerHTML = '<p style="color:var(--text-secondary);font-size:13px;">URL no válida</p>'; return; }
+        if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
+        player.style.display = 'block';
         player.innerHTML = `<iframe width="100%" height="200" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
     },
 
@@ -224,7 +225,8 @@ const StudyPage = {
         const player = document.getElementById('concentration-player');
         if (!player) return;
         const embed = this.youtubeEmbed(url);
-        if (!embed) { player.innerHTML = ''; return; }
+        if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
+        player.style.display = 'block';
         player.innerHTML = `<iframe width="280" height="158" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
     },
 
