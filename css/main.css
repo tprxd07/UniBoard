@@ -207,6 +207,7 @@ a {
     align-items: center;
     justify-content: center;
     gap: 8px;
+    min-height: 40px;
     padding: 10px 20px;
     border: none;
     border-radius: var(--radius-sm);
@@ -215,6 +216,15 @@ a {
     font-family: var(--font-family);
     cursor: pointer;
     transition: var(--transition);
+}
+
+.btn:focus-visible,
+.btn-icon:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
 }
 
 .btn-primary {
@@ -879,7 +889,7 @@ a {
 
     /* Page content */
     .page-content {
-        padding: 12px 16px 24px;
+        padding: 16px 16px 32px;
         overflow-y: auto;
         -webkit-overflow-scrolling: touch;
     }
