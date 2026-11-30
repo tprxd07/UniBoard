@@ -522,7 +522,33 @@ const SubjectsPage = {
         if (needed < 0) { el.textContent = '✓ Ya has superado el objetivo.'; el.style.color = '#22c55e'; return; }
         if (needed > 10) { el.textContent = `✗ Necesitas ${needed.toFixed(2)} (no alcanzable, máximo 10).`; el.style.color = '#ef4444'; return; }
         const pct = Math.round(pendingWeight / totalWeight * 100);
-        el.textContent = `Necesitas una media de ${needed.toFixed(2)} en las ${pending.length} pendientes (peso ${pct}%).`;
+        let msg = `Necesitas una media de ${needed.toFixed(2)} en las ${pending.length} pendientes (peso ${pct}%).`;
+
+        // Desglose por período si aplica
+        if (gt.usePeriods && gt.periodWeights && gt.periodWeights.length > 0) {
+            const periodLines = [];
+            gt.periodWeights.forEach(pw => {
+                const p = pw.period;
+                const items = gt.items.filter(i => (i.period || 1) === p);
+                const graded = items.filter(i => i.grade !== null && i.grade !== undefined && i.grade !== '');
+                const pend = items.filter(i => i.grade === null || i.grade === undefined || i.grade === '');
+                if (pend.length === 0) return;
+                let pTotal = 0, pCurrent = 0, pPending = 0;
+                items.forEach(i => {
+                    const w = parseFloat(i.weight) || 0;
+                    pTotal += w;
+                    if (i.grade !== null && i.grade !== undefined && i.grade !== '') pCurrent += (parseFloat(i.grade)||0)*w;
+                    else pPending += w;
+                });
+                if (pPending <= 0) return;
+                const pNeeded = ((target * pTotal) - pCurrent) / pPending;
+                const pPct = pTotal > 0 ? Math.round(pPending / pTotal * 100) : 0;
+                periodLines.push(`Período ${p}: necesitas ${Math.max(0, pNeeded).toFixed(2)} en ${pend.length} pendientes (${pPct}% del período)`);
+            });
+            if (periodLines.length) msg += ' ' + periodLines.join(' · ');
+        }
+
+        el.textContent = msg;
         el.style.color = needed <= 7 ? '#22c55e' : (needed <= 9 ? '#f59e0b' : '#ef4444');
     },
 
