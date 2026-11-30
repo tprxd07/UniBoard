@@ -82,6 +82,7 @@ const App = {
             dashboard: DashboardPage,
             activities: ActivitiesPage,
             calendar: CalendarPage,
+            notes: NotesPage,
             subjects: SubjectsPage,
             tasks: TasksPage,
             exams: ExamsPage,
@@ -289,6 +290,7 @@ const App = {
         const titles = {
             dashboard: 'Inicio',
             calendar: 'Calendario',
+            notes: 'Notas',
             subjects: 'Asignaturas',
             tasks: 'Tareas',
             exams: 'Exámenes',
