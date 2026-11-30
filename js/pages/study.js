@@ -522,6 +522,12 @@ const StudyPage = {
                 await DB.addStudyMinutesToSubject(subjectId, this.settings.work);
             }
             DB.updateStreak().catch(() => {});
+            try { this.sessions = await DB.getStudySessions(); } catch (e) {}
+            if (this.activeTab === 'stats') {
+                const container = document.getElementById('study-content');
+                if (container) this.renderStatsTab(container);
+            }
+            this.updateStats();
         } catch (e) {}
     },
 
