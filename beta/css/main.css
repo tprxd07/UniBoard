@@ -520,13 +520,14 @@ textarea:focus-visible {
     display: flex;
     align-items: center;
     gap: 12px;
+    min-height: 42px;
     padding: 10px 14px;
     border-radius: var(--radius-sm);
     color: var(--text-secondary);
     font-size: 14px;
     font-weight: 500;
     transition: var(--transition);
-    margin-bottom: 2px;
+    margin-bottom: 4px;
 }
 
 .nav-item:hover {
