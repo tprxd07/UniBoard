@@ -228,7 +228,7 @@ const StudyPage = {
         const embed = this.youtubeEmbed(url, randomStart);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
-        player.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
+        player.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">♪ Reproduciendo...</div><iframe width="1" height="1" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="position:fixed;left:-9999px;top:-9999px;opacity:0;border:0;" allowfullscreen></iframe>`;
     },
 
     playConcentrationAmbient(url) {
@@ -240,7 +240,7 @@ const StudyPage = {
         const embed = this.youtubeEmbed(url, randomStart);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
-        player.innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
+        player.innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">♪ Reproduciendo...</div><iframe width="1" height="1" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="position:fixed;left:-9999px;top:-9999px;opacity:0;border:0;" allowfullscreen></iframe>`;
     },
 
     youtubeEmbed(url, randomStart) {
