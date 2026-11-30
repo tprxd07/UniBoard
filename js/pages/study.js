@@ -49,6 +49,9 @@ const StudyPage = {
                 <button class="concentration-btn" id="concentration-toggle">⏸</button>
                 <button class="concentration-btn concentration-btn-exit" id="concentration-exit">✕</button>
             </div>
+            <div style="display:flex;justify-content:center;margin-top:16px;">
+                <button id="concentration-finish" style="background:#ef4444;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
+            </div>
         </div>`;
     },
 
@@ -56,6 +59,11 @@ const StudyPage = {
         this.activeTab = 'pomodoro';
         try { this.ambientVideos = JSON.parse(localStorage.getItem('study_ambient_videos') || '[]'); } catch (e) { this.ambientVideos = []; }
         await this.loadSettings();
+        window.addEventListener('beforeunload', () => {
+            if (this.isRunning || this.timeLeft < this.totalTime) {
+                this.saveSession();
+            }
+        });
 
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', () => {
@@ -97,9 +105,12 @@ const StudyPage = {
                 </button>
             </div>
 
-            <div style="display: flex; gap: 12px; justify-content: center; margin-bottom: 30px;">
+            <div style="display: flex; gap: 12px; justify-content: center; margin-bottom: 16px;">
                 <button class="btn btn-ghost btn-sm" id="timer-reset">↺ Resetear</button>
                 <button class="btn btn-ghost btn-sm" id="timer-skip">⏭ Saltar</button>
+            </div>
+            <div style="display: flex; justify-content: center; margin-bottom: 30px;">
+                <button class="btn btn-primary btn-sm" id="timer-finish" style="background:#ef4444;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
             </div>
 
             <div class="grid-2" style="text-align: center; max-width: 520px; margin: 0 auto 30px;">
@@ -114,17 +125,18 @@ const StudyPage = {
             </div>
 
             <div class="card" style="text-align: left; max-width: 520px; margin: 0 auto 16px;">
-                <div class="card-header"><span class="card-title">Asignatura actual</span></div>
+                <div class="card-header"><span class="card-title">1. Asignatura</span></div>
                 <select id="timer-subject" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text); font-family: var(--font-family);">
                     <option value="">Seleccionar asignatura</option>
                 </select>
             </div>
 
-            <div class="card" style="text-align: left; max-width: 520px; margin: 0 auto;">
-                <div class="card-header"><span class="card-title">Temas</span></div>
+            <div id="pomodoro-step2" class="card" style="text-align: left; max-width: 520px; margin: 0 auto; display:none;">
+                <div class="card-header"><span class="card-title">2. Temas</span></div>
                 <textarea id="timer-topics" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);" placeholder="¿Qué estás estudiando?"></textarea>
             </div>
 
+            <div id="pomodoro-step3" style="display:none;">
             <div class="card" style="text-align: left; max-width: 520px; margin: 16px auto 0;">
                 <div class="card-header"><span class="card-title">${Icons.clock} Configurar temporizador</span></div>
                 <div class="grid-3">
@@ -155,6 +167,7 @@ const StudyPage = {
                 </div>
                 <button class="btn btn-secondary btn-sm" id="ambient-add" style="margin-top:4px;">+ Añadir video</button>
             </div>
+            </div>
         </div>`;
 
         document.getElementById('save-study-timer').addEventListener('click', () => this.savePomodoroSettings());
@@ -175,6 +188,23 @@ const StudyPage = {
 
         this.loadSubjectsSelect();
         this.renderAmbientSelect();
+
+        // Step flow
+        const subjectSel = document.getElementById('timer-subject');
+        if (subjectSel) {
+            subjectSel.addEventListener('change', () => {
+                const step2 = document.getElementById('pomodoro-step2');
+                if (step2) step2.style.display = subjectSel.value ? 'block' : 'none';
+            });
+        }
+        const topics = document.getElementById('timer-topics');
+        if (topics) {
+            topics.addEventListener('input', () => {
+                const step3 = document.getElementById('pomodoro-step3');
+                if (step3) step3.style.display = topics.value.trim() ? 'block' : 'none';
+            });
+        }
+
         const addBtn = document.getElementById('ambient-add');
         if (addBtn) addBtn.addEventListener('click', () => this.addAmbientVideo());
         const sel = document.getElementById('ambient-select');
@@ -198,6 +228,22 @@ const StudyPage = {
         if (editBtn) editBtn.addEventListener('click', () => this.editAmbientName());
         const delBtn = document.getElementById('ambient-delete');
         if (delBtn) delBtn.addEventListener('click', () => this.deleteAmbientVideo());
+
+        const finishBtn = document.getElementById('timer-finish');
+        if (finishBtn) finishBtn.addEventListener('click', async () => {
+            if (this.isRunning) { this.toggleTimer(); }
+            await this.saveSession();
+            this.resetTimer();
+            alert('Sesión guardada');
+        });
+        const cfinish = document.getElementById('concentration-finish');
+        if (cfinish) cfinish.addEventListener('click', async () => {
+            if (this.isRunning) { this.toggleTimer(); }
+            await this.saveSession();
+            this.exitConcentration();
+            this.resetTimer();
+            alert('Sesión guardada');
+        });
     },
 
     getAllAmbient() {
