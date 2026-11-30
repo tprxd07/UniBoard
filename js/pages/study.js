@@ -19,7 +19,7 @@ const StudyPage = {
 
     render() {
         return `
-        <div class="tabs" style="max-width: 400px; margin-bottom: 20px;">
+        <div class="tabs" style="max-width: 520px; margin-bottom: 20px;">
             <button class="tab active" data-tab="pomodoro">Pomodoro</button>
             <button class="tab" data-tab="sessions">Sesiones</button>
             <button class="tab" data-tab="stats">Estadísticas</button>
@@ -45,8 +45,10 @@ const StudyPage = {
                 <button id="concentration-play" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-secondary);">▶</button>
             </div>
             <div id="concentration-player" style="margin-bottom:16px;"></div>
-            <div class="concentration-actions">
-                <button class="concentration-btn" id="concentration-toggle">⏸</button>
+            <div style="display:flex;justify-content:center;margin-bottom:16px;">
+                <button class="concentration-btn" id="concentration-toggle" style="font-size:28px;">⏸</button>
+            </div>
+            <div style="display:flex;justify-content:center;">
                 <button class="concentration-btn concentration-btn-exit" id="concentration-exit">✕</button>
             </div>
         </div>`;
@@ -80,7 +82,7 @@ const StudyPage = {
     renderPomodoro(container) {
         container.innerHTML = `
         <div style="text-align: center; max-width: 500px; margin: 0 auto;">
-            <div class="tabs" style="max-width: 400px; margin: 0 auto 30px;">
+            <div class="tabs" style="max-width: 520px; margin: 0 auto 30px;">
                 <button class="tab active" data-mode="work">Pomodoro</button>
                 <button class="tab" data-mode="break">Descanso</button>
                 <button class="tab" data-mode="longBreak">Descanso largo</button>
@@ -102,7 +104,7 @@ const StudyPage = {
                 <button class="btn btn-ghost btn-sm" id="timer-skip">⏭ Saltar</button>
             </div>
 
-            <div class="grid-2" style="text-align: center; max-width: 400px; margin: 0 auto 30px;">
+            <div class="grid-2" style="text-align: center; max-width: 520px; margin: 0 auto 30px;">
                 <div class="card" style="text-align: center;">
                     <div style="font-size: 32px; font-weight: 800; color: var(--primary);" id="pomodoro-count">${this.pomodoroCount}</div>
                     <p style="font-size: 12px; color: var(--text-secondary);">Pomodoros hoy</p>
@@ -113,19 +115,19 @@ const StudyPage = {
                 </div>
             </div>
 
-            <div class="card" style="text-align: left; max-width: 400px; margin: 0 auto 16px;">
+            <div class="card" style="text-align: left; max-width: 520px; margin: 0 auto 16px;">
                 <div class="card-header"><span class="card-title">Asignatura actual</span></div>
                 <select id="timer-subject" style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: var(--bg-input); color: var(--text); font-family: var(--font-family);">
                     <option value="">Seleccionar asignatura</option>
                 </select>
             </div>
 
-            <div class="card" style="text-align: left; max-width: 400px; margin: 0 auto;">
+            <div class="card" style="text-align: left; max-width: 520px; margin: 0 auto;">
                 <div class="card-header"><span class="card-title">Temas</span></div>
                 <textarea id="timer-topics" rows="2" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);" placeholder="¿Qué estás estudiando?"></textarea>
             </div>
 
-            <div class="card" style="text-align: left; max-width: 400px; margin: 16px auto 0;">
+            <div class="card" style="text-align: left; max-width: 520px; margin: 16px auto 0;">
                 <div class="card-header"><span class="card-title">${Icons.clock} Configurar temporizador</span></div>
                 <div class="grid-3">
                     <div class="form-group">
@@ -144,12 +146,12 @@ const StudyPage = {
                 <button class="btn btn-primary btn-sm" id="save-study-timer">Guardar</button>
             </div>
 
-            <div class="card" style="text-align: left; max-width: 400px; margin: 16px auto 0;">
+            <div class="card" style="text-align: left; max-width: 520px; margin: 16px auto 0;">
                 <div class="card-header"><span class="card-title">Música ambiente</span></div>
                 <div id="ambient-player" style="margin-bottom:12px;display:none;"></div>
                 <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
-                    <select id="ambient-select" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);"></select>
                     <button id="ambient-play" title="Reproducir" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-secondary)'">▶</button>
+                    <select id="ambient-select" style="flex:1;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-input);color:var(--text);font-family:var(--font-family);"></select>
                     <button id="ambient-edit" title="Editar nombre" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='var(--text-secondary)'">✎</button>
                     <button id="ambient-delete" title="Eliminar" style="background:none;border:none;cursor:pointer;font-size:18px;color:var(--text-secondary);" onmouseover="this.style.color='#ef4444'" onmouseout="this.style.color='var(--text-secondary)'">🗑</button>
                 </div>
