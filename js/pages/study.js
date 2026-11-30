@@ -45,10 +45,8 @@ const StudyPage = {
                 <button id="concentration-play" style="background:none;border:none;cursor:pointer;font-size:16px;color:var(--text-secondary);">▶</button>
             </div>
             <div id="concentration-player" style="margin-bottom:16px;"></div>
-            <div style="display:flex;justify-content:center;margin-bottom:16px;">
-                <button class="concentration-btn" id="concentration-toggle" style="font-size:28px;">⏸</button>
-            </div>
-            <div style="display:flex;justify-content:center;">
+            <div class="concentration-actions">
+                <button class="concentration-btn" id="concentration-toggle">⏸</button>
                 <button class="concentration-btn concentration-btn-exit" id="concentration-exit">✕</button>
             </div>
         </div>`;
