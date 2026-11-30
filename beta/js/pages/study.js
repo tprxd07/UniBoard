@@ -218,7 +218,7 @@ const StudyPage = {
         const embed = this.youtubeEmbed(url);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
-        player.innerHTML = `<iframe width="100%" height="200" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
+        player.innerHTML = `<div style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
     },
 
     playConcentrationAmbient(url) {
@@ -227,7 +227,7 @@ const StudyPage = {
         const embed = this.youtubeEmbed(url);
         if (!embed) { player.style.display = 'none'; player.innerHTML = ''; return; }
         player.style.display = 'block';
-        player.innerHTML = `<iframe width="280" height="158" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen style="border-radius:8px;"></iframe>`;
+        player.innerHTML = `<div style="font-size:12px;color:var(--text-secondary);margin-bottom:4px;">Reproduciendo...</div><iframe width="0" height="0" src="${embed}" frameborder="0" allow="autoplay; encrypted-media" style="border:0;position:absolute;opacity:0;" allowfullscreen></iframe>`;
     },
 
     youtubeEmbed(url) {
