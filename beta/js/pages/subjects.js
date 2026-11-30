@@ -332,6 +332,10 @@ const SubjectsPage = {
                 <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
                     <label style="font-size:13px;">Objetivo:</label>
                     <input type="number" id="gt-target-grade" value="5" min="0" max="10" step="0.1" style="width:80px;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-input);color:var(--text);">
+                    <span style="font-size:12px;color:var(--text-secondary);">Nota actual: <strong id="gt-current-grade-display">${this.calculateGrade(subject).toFixed(2)}</strong></span>
+                </div>
+                <div style="height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;margin-bottom:8px;">
+                    <div id="gt-progress-bar" style="height:100%;width:${Math.min(100, this.calculateGrade(subject)*10)}%;background:var(--primary);border-radius:4px;transition:width 0.3s;"></div>
                 </div>
                 <div id="gt-prediction-result" style="font-size:13px;color:var(--text-secondary);"></div>
             </div>
@@ -491,11 +495,17 @@ const SubjectsPage = {
     updatePrediction(subject) {
         const el = document.getElementById('gt-prediction-result');
         if (!el || !subject) return;
+        const avg = this.calculateGrade(subject);
+        const disp = document.getElementById('gt-current-grade-display');
+        if (disp) disp.textContent = avg.toFixed(2);
+        const bar = document.getElementById('gt-progress-bar');
+        if (bar) bar.style.width = Math.min(100, avg * 10) + '%';
         const gt = subject.gradeTable;
-        if (!gt || !gt.items || gt.items.length === 0) { el.textContent = 'Añade evaluaciones primero.'; return; }
-        const target = parseFloat(document.getElementById('gt-target-grade')?.value) || 5;
+        if (!gt || !gt.items || gt.items.length === 0) { el.textContent = 'Añade evaluaciones primero.'; el.style.color = 'var(--text-secondary)'; return; }
+        const target = parseFloat(document.getElementById('gt-target-grade')?.value);
+        if (isNaN(target)) { el.textContent = 'Introduce un objetivo válido.'; el.style.color = 'var(--text-secondary)'; return; }
         const pending = gt.items.filter(i => i.grade === null || i.grade === undefined || i.grade === '');
-        if (pending.length === 0) { el.textContent = 'No hay evaluaciones pendientes.'; return; }
+        if (pending.length === 0) { el.textContent = 'No hay evaluaciones pendientes.'; el.style.color = 'var(--text-secondary)'; return; }
         let totalWeight = 0;
         let currentWeighted = 0;
         gt.items.forEach(item => {
@@ -506,11 +516,14 @@ const SubjectsPage = {
             }
         });
         const pendingWeight = pending.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0);
-        if (pendingWeight <= 0) { el.textContent = 'Asigna pesos a las pendientes.'; return; }
+        if (pendingWeight <= 0) { el.textContent = 'Asigna pesos a las pendientes.'; el.style.color = '#f59e0b'; return; }
+        if (totalWeight <= 0) { el.textContent = 'Asigna pesos a las evaluaciones.'; el.style.color = '#f59e0b'; return; }
         const needed = (target * totalWeight - currentWeighted) / pendingWeight;
-        if (needed < 0) { el.textContent = 'Ya has superado el objetivo.'; return; }
-        if (needed > 10) { el.textContent = `Necesitas ${needed.toFixed(2)} (no alcanzable, máximo 10).`; return; }
-        el.textContent = `Necesitas una media de ${needed.toFixed(2)} en las ${pending.length} pendientes.`;
+        if (needed < 0) { el.textContent = '✓ Ya has superado el objetivo.'; el.style.color = '#22c55e'; return; }
+        if (needed > 10) { el.textContent = `✗ Necesitas ${needed.toFixed(2)} (no alcanzable, máximo 10).`; el.style.color = '#ef4444'; return; }
+        const pct = Math.round(pendingWeight / totalWeight * 100);
+        el.textContent = `Necesitas una media de ${needed.toFixed(2)} en las ${pending.length} pendientes (peso ${pct}%).`;
+        el.style.color = needed <= 7 ? '#22c55e' : (needed <= 9 ? '#f59e0b' : '#ef4444');
     },
 
     // ========== ADD/EDIT MODAL ==========
