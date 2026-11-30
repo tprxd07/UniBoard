@@ -779,5 +779,76 @@ const DB = {
         const streak = this.calculateStreakFromSessions(sessions);
         await this.updateProfile({ studyStreak: streak });
         return streak;
+    },
+
+    // ============ ATTENDANCE ============
+    async getAttendance() {
+        if (this.isDemo()) return this._getStore('attendance');
+        try {
+            const snap = await this.collection('attendance').get();
+            return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        } catch (e) { return []; }
+    },
+
+    async setAttendance(date, subjectId, present) {
+        const all = await this.getAttendance();
+        const existing = all.find(a => a.date === date && a.subjectId === subjectId);
+        if (this.isDemo()) {
+            const items = this._getStore('attendance');
+            const idx = items.findIndex(a => a.date === date && a.subjectId === subjectId);
+            if (idx > -1) items[idx].present = present;
+            else items.push({ id: Utils.generateId(), date, subjectId, present, createdAt: new Date().toISOString() });
+            this._setStore('attendance', items);
+            return;
+        }
+        if (existing) {
+            await this.collection('attendance').doc(existing.id).update({ present });
+        } else {
+            await this.collection('attendance').add({ date, subjectId, present, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        }
+    },
+
+    async removeAttendance(date, subjectId) {
+        if (this.isDemo()) {
+            const items = this._getStore('attendance').filter(a => !(a.date === date && a.subjectId === subjectId));
+            this._setStore('attendance', items);
+            return;
+        }
+        const all = await this.getAttendance();
+        const existing = all.find(a => a.date === date && a.subjectId === subjectId);
+        if (existing) await this.collection('attendance').doc(existing.id).delete();
+    },
+
+    // ============ HOLIDAYS ============
+    async getHolidays() {
+        if (this.isDemo()) return this._getStore('holidays');
+        try {
+            const snap = await this.collection('holidays').get();
+            return snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        } catch (e) { return []; }
+    },
+
+    async addHoliday(holiday) {
+        if (this.isDemo()) {
+            const items = this._getStore('holidays');
+            const id = Utils.generateId();
+            items.push({ id, ...holiday, createdAt: new Date().toISOString() });
+            this._setStore('holidays', items);
+            return id;
+        }
+        const ref = await this.collection('holidays').add({
+            ...holiday,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        return ref.id;
+    },
+
+    async deleteHoliday(id) {
+        if (this.isDemo()) {
+            const items = this._getStore('holidays').filter(i => i.id !== id);
+            this._setStore('holidays', items);
+            return;
+        }
+        await this.collection('holidays').doc(id).delete();
     }
 };

@@ -218,6 +218,8 @@
     align-items: flex-start;
     justify-content: space-between;
     flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
 .calendar-topbar .tabs {
@@ -234,8 +236,22 @@
 .calendar-topbar-buttons {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     gap: 8px;
     justify-content: flex-end;
+}
+
+.calendar-topbar .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+    .calendar-topbar-right {
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
 }
 
 .calendar-page .tabs {
@@ -473,6 +489,221 @@
     padding: 0 2px;
     flex: 1;
     min-height: 0;
+}
+
+/* Holidays */
+.calendar-day.holiday {
+    background: var(--bg-input);
+}
+
+.calendar-day.holiday .calendar-day-num {
+    color: var(--text-secondary);
+}
+
+.calendar-day.holiday.today .calendar-day-num {
+    color: white;
+}
+
+.calendar-holiday-label {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-left: 4px;
+    max-width: 58px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-grid-header-day.holiday {
+    color: var(--text-muted);
+}
+
+.calendar-holiday-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--bg-input);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Attendance */
+.attendance-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+
+.attendance-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.attendance-title {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.attendance-summary {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.attendance-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 6px 24px;
+    max-height: 230px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.attendance-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    min-width: 0;
+}
+
+.attendance-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.attendance-name {
+    flex: 1;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.attendance-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.attendance-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-family: var(--font-family);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.attendance-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.attendance-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+.attendance-btn.present.active {
+    background: rgba(0, 184, 148, 0.12);
+    border-color: var(--success);
+    color: var(--success);
+}
+
+.attendance-btn.absent.active {
+    background: rgba(225, 112, 85, 0.12);
+    border-color: var(--danger);
+    color: var(--danger);
+}
+
+.attendance-empty {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+/* Holiday modal */
+.holiday-list {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+}
+
+.holiday-list-title {
+    font-size: 13px;
+    margin-bottom: 8px;
+}
+
+.holiday-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-light);
+}
+
+.holiday-row:last-child {
+    border-bottom: none;
+}
+
+.holiday-row-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.holiday-row-name {
+    font-size: 13px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.holiday-row-date {
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.holiday-empty {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+@media (max-width: 640px) {
+    .attendance-list {
+        grid-template-columns: 1fr;
+    }
+
+    .attendance-btn span {
+        display: none;
+    }
+
+    .attendance-btn {
+        padding: 6px;
+    }
 }
 
 .calendar-event {
