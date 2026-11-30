@@ -50,7 +50,7 @@ const StudyPage = {
                 <button class="concentration-btn concentration-btn-exit" id="concentration-exit">✕</button>
             </div>
             <div style="display:flex;justify-content:center;margin-top:16px;">
-                <button id="concentration-finish" style="background:#ef4444;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
+                <button id="concentration-finish" style="background:#22c55e;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
             </div>
         </div>`;
     },
@@ -112,7 +112,7 @@ const StudyPage = {
                 <button class="btn btn-ghost btn-sm" id="timer-skip">⏭ Saltar</button>
             </div>
             <div style="display: flex; justify-content: center; margin-bottom: 30px;">
-                <button class="btn btn-primary btn-sm" id="timer-finish" style="background:#ef4444;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
+                <button class="btn btn-primary btn-sm" id="timer-finish" style="background:#22c55e;color:#fff;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer;">Acabar sesión</button>
             </div>
 
             <div class="grid-2" style="text-align: center; max-width: 520px; margin: 0 auto 30px;">
