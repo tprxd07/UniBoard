@@ -304,6 +304,8 @@ textarea:focus-visible {
     background: none;
     border: none;
     cursor: pointer;
+    min-width: 36px;
+    min-height: 36px;
     padding: 8px;
     border-radius: var(--radius-sm);
     color: var(--text);
@@ -670,6 +672,7 @@ textarea:focus-visible {
     overflow-y: auto;
     overflow-x: hidden;
     min-height: 0;
+    scroll-behavior: smooth;
     scrollbar-width: none;
     -ms-overflow-style: none;
     -webkit-overflow-scrolling: touch;
