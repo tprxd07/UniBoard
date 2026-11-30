@@ -92,6 +92,8 @@ const SubjectsPage = {
                 this.togglePeriods();
             } else if (target.closest('#gt-items-body')) {
                 this.saveGradeTable();
+            } else if (target.id === 'gt-target-grade') {
+                this.updatePrediction(this.selectedSubject);
             }
         });
     },
@@ -244,6 +246,9 @@ const SubjectsPage = {
             await this.saveGradeTable();
             Utils.showToast('Calificaciones guardadas', 'success');
         });
+        if (this.currentDetailTab === 'grades') {
+            setTimeout(() => this.updatePrediction(s), 100);
+        }
     },
 
     switchDetailTab(tab) {
@@ -316,6 +321,19 @@ const SubjectsPage = {
             <div style="padding:12px 14px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
                 <span style="font-size:13px;color:var(--text-secondary);">Nota actual:</span>
                 <span id="gt-calculated-grade" style="font-size:20px;font-weight:800;color:var(--primary);">${this.calculateGrade(subject).toFixed(2)}</span>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+            <div class="card-header" style="padding:12px 14px;">
+                <span class="card-title" style="font-size:13px;">Predicción</span>
+            </div>
+            <div style="padding:12px 14px;">
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
+                    <label style="font-size:13px;">Objetivo:</label>
+                    <input type="number" id="gt-target-grade" value="5" min="0" max="10" step="0.1" style="width:80px;padding:6px;border:1px solid var(--border);border-radius:6px;background:var(--bg-input);color:var(--text);">
+                </div>
+                <div id="gt-prediction-result" style="font-size:13px;color:var(--text-secondary);"></div>
             </div>
         </div>`;
 
@@ -419,6 +437,7 @@ const SubjectsPage = {
             gradeEl.textContent = avg.toFixed(2);
             gradeEl.style.color = Utils.getGradeColor(avg);
         }
+        this.updatePrediction(s);
 
         // Save to DB
         try {
@@ -467,6 +486,31 @@ const SubjectsPage = {
         });
 
         return totalW > 0 ? sum / totalW : 0;
+    },
+
+    updatePrediction(subject) {
+        const el = document.getElementById('gt-prediction-result');
+        if (!el || !subject) return;
+        const gt = subject.gradeTable;
+        if (!gt || !gt.items || gt.items.length === 0) { el.textContent = 'Añade evaluaciones primero.'; return; }
+        const target = parseFloat(document.getElementById('gt-target-grade')?.value) || 5;
+        const pending = gt.items.filter(i => i.grade === null || i.grade === undefined || i.grade === '');
+        if (pending.length === 0) { el.textContent = 'No hay evaluaciones pendientes.'; return; }
+        let totalWeight = 0;
+        let currentWeighted = 0;
+        gt.items.forEach(item => {
+            const w = parseFloat(item.weight) || 0;
+            totalWeight += w;
+            if (item.grade !== null && item.grade !== undefined && item.grade !== '') {
+                currentWeighted += (parseFloat(item.grade) || 0) * w;
+            }
+        });
+        const pendingWeight = pending.reduce((s, i) => s + (parseFloat(i.weight) || 0), 0);
+        if (pendingWeight <= 0) { el.textContent = 'Asigna pesos a las pendientes.'; return; }
+        const needed = (target * totalWeight - currentWeighted) / pendingWeight;
+        if (needed < 0) { el.textContent = 'Ya has superado el objetivo.'; return; }
+        if (needed > 10) { el.textContent = `Necesitas ${needed.toFixed(2)} (no alcanzable, máximo 10).`; return; }
+        el.textContent = `Necesitas una media de ${needed.toFixed(2)} en las ${pending.length} pendientes.`;
     },
 
     // ========== ADD/EDIT MODAL ==========
