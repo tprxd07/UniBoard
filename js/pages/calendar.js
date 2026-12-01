@@ -7,6 +7,7 @@ const CalendarPage = {
     exams: [],
     holidays: [],
     attendance: [],
+    schedule: [],
     editingEvent: null,
     editingGroup: null,
     _collapsedTodos: {},
@@ -120,8 +121,9 @@ const CalendarPage = {
         const title = document.getElementById('cal-title');
 
         try {
-            [this.events, this.groups, this.tasks, this.exams, this.holidays, this.attendance] = await Promise.all([
-                DB.getEvents(), DB.getGroups(), DB.getTasks(), DB.getExams(), DB.getHolidays(), DB.getAttendance()
+            [this.events, this.groups, this.tasks, this.exams, this.holidays, this.attendance, this.schedule] = await Promise.all([
+                DB.getEvents(), DB.getGroups(), DB.getTasks(), DB.getExams(), DB.getHolidays(), DB.getAttendance(),
+                DB.getSchedule().catch(() => [])
             ]);
             this.subjects_cache = await DB.getSubjects().catch(() => []);
         } catch (e) {
@@ -197,6 +199,16 @@ const CalendarPage = {
     getSubjectColor(name) {
         const s = this.subjects_cache && this.subjects_cache.find(s => s.name === name);
         return s ? s.color || '#6C5CE7' : '#6C5CE7';
+    },
+
+    getSubjectForClass(cls) {
+        const subjects = this.subjects_cache || [];
+        if (cls.subjectId) {
+            const byId = subjects.find(s => s.id === cls.subjectId);
+            if (byId) return byId;
+        }
+        const name = cls.subject || cls.name;
+        return subjects.find(s => s.name === name) || null;
     },
 
     isHoliday(dateStr, date) {
@@ -299,46 +311,28 @@ const CalendarPage = {
         return (this.attendance || []).find(a => a.date === dateStr && a.subjectId === subjectId) || null;
     },
 
-    renderAttendancePanel(dateStr) {
-        const subjects = this.subjects_cache || [];
-        if (!subjects.length) {
-            return `<div class="attendance-panel" id="attendance-panel">
-                <div class="attendance-header">
-                    <span class="attendance-title">Asistencia</span>
-                </div>
-                <p class="attendance-empty">Añade asignaturas para poder registrar tu asistencia diaria.</p>
-            </div>`;
-        }
+    _toDateStr(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    },
 
-        const rows = subjects.map(s => {
-            const rec = this.getAttendanceFor(dateStr, s.id);
-            const state = rec ? (rec.present ? 'present' : 'absent') : '';
-            return `<div class="attendance-row">
-                <span class="attendance-dot" style="background:${s.color || '#6C5CE7'};"></span>
-                <span class="attendance-name">${Utils.escapeHTML(s.name)}</span>
-                <div class="attendance-actions">
-                    <button class="attendance-btn present${state === 'present' ? ' active' : ''}" onclick="CalendarPage.markAttendance('${dateStr}','${s.id}',true)" title="Asistí">${Icons.check}<span>Asistí</span></button>
-                    <button class="attendance-btn absent${state === 'absent' ? ' active' : ''}" onclick="CalendarPage.markAttendance('${dateStr}','${s.id}',false)" title="Falté">${Icons.x}<span>Falté</span></button>
-                </div>
-            </div>`;
-        }).join('');
-
-        const marked = subjects.filter(s => this.getAttendanceFor(dateStr, s.id)).length;
-        const present = subjects.filter(s => {
-            const r = this.getAttendanceFor(dateStr, s.id);
-            return r && r.present;
-        }).length;
-        const summary = marked
-            ? `${present} asistida${present === 1 ? '' : 's'} · ${marked - present} falta${marked - present === 1 ? '' : 's'}`
-            : 'Sin registrar';
-
-        return `<div class="attendance-panel" id="attendance-panel">
-            <div class="attendance-header">
-                <span class="attendance-title">Asistencia</span>
-                <span class="attendance-summary">${summary}</span>
-            </div>
-            <div class="attendance-list">${rows}</div>
+    attendanceButtons(dateStr, subjectId) {
+        const rec = this.getAttendanceFor(dateStr, subjectId);
+        const present = !!rec && rec.present === true;
+        const absent = !!rec && rec.present === false;
+        const canMark = dateStr <= this._toDateStr(new Date());
+        if (!canMark) return '';
+        return `<div class="class-attendance" data-subject-id="${subjectId}" data-date="${dateStr}">
+            <button class="class-att-btn present${present ? ' active' : ''}" onclick="event.stopPropagation(); CalendarPage.markAttendance('${dateStr}','${subjectId}',true)" title="Asistí">${Icons.check}</button>
+            <button class="class-att-btn absent${absent ? ' active' : ''}" onclick="event.stopPropagation(); CalendarPage.markAttendance('${dateStr}','${subjectId}',false)" title="Falté">${Icons.x}</button>
         </div>`;
+    },
+
+    _refreshAttendanceButtons(dateStr, subjectId) {
+        const rec = this.getAttendanceFor(dateStr, subjectId);
+        document.querySelectorAll(`.class-attendance[data-subject-id="${subjectId}"][data-date="${dateStr}"]`).forEach(el => {
+            el.querySelector('.class-att-btn.present')?.classList.toggle('active', !!rec && rec.present === true);
+            el.querySelector('.class-att-btn.absent')?.classList.toggle('active', !!rec && rec.present === false);
+        });
     },
 
     async markAttendance(dateStr, subjectId, present) {
@@ -352,12 +346,7 @@ const CalendarPage = {
                 if (rec) rec.present = present;
                 else this.attendance.push({ date: dateStr, subjectId, present });
             }
-            const panel = document.getElementById('attendance-panel');
-            if (panel) {
-                const wrapper = document.createElement('div');
-                wrapper.innerHTML = Utils.sanitize(this.renderAttendancePanel(dateStr));
-                panel.replaceWith(wrapper.firstElementChild);
-            }
+            this._refreshAttendanceButtons(dateStr, subjectId);
         } catch (e) {
             Utils.showToast('Error al guardar la asistencia', 'error');
         }
@@ -405,13 +394,14 @@ const CalendarPage = {
         return columns;
     },
 
-    _scrollToCurrentTime(container) {
+    _scrollToCurrentTime(container, hour = null) {
         const scroll = container.querySelector('.calendar-scroll-container');
         if (!scroll) return;
-        const now = new Date();
-        const hour = now.getHours();
-        const minute = now.getMinutes();
-        const top = (hour + minute / 60) * 60;
+        if (hour === null) {
+            const now = new Date();
+            hour = now.getHours() + now.getMinutes() / 60;
+        }
+        const top = hour * 60;
         setTimeout(() => { scroll.scrollTop = Math.max(0, top - 100); }, 50);
     },
 
@@ -615,6 +605,29 @@ const CalendarPage = {
                 const end = this._parseTime(ex.endTime) || start + 1;
                 items.push({ color, title: ex.topics || ex.subject, subtitle: '', start, end: Math.max(end, start + 1), type: 'exam', id: ex.id });
             });
+            const dateStr = this._toDateStr(d);
+            if (!this.isHoliday(dateStr, d)) {
+                (this.schedule || [])
+                    .filter(c => Number(c.day) === d.getDay())
+                    .forEach(c => {
+                        const name = c.subject || c.name || 'Clase';
+                        const subject = this.getSubjectForClass(c);
+                        const color = subject ? (subject.color || '#6C5CE7') : Utils.getComplementaryColor();
+                        const start = this._parseTime(c.startHour) || 8;
+                        const end = this._parseTime(c.endHour) || Math.max(start + 1, 9);
+                        items.push({
+                            color,
+                            title: name,
+                            subtitle: [c.startHour, c.endHour].filter(Boolean).join(' - '),
+                            start,
+                            end: Math.max(end, start + 0.5),
+                            type: 'class',
+                            id: c.id,
+                            subjectId: subject ? subject.id : null,
+                            dateStr
+                        });
+                    });
+            }
             return this._layoutOverlapping(items);
         });
 
@@ -675,14 +688,24 @@ const CalendarPage = {
                     const height = Math.max((ev.end - ev.start) * HOUR_HEIGHT, 16);
                     const widthPct = (100 / (ev._totalCols || 1));
                     const leftPct = (ev._colIndex || 0) * widthPct;
-                    const clickAction = ev.type === 'event'
-                        ? `event.stopPropagation(); CalendarPage.openEventModal('${ev.id}')`
-                        : ev.type === 'task'
-                            ? `event.stopPropagation(); CalendarPage.goToTask('${ev.id}')`
-                            : `event.stopPropagation(); CalendarPage.goToExam('${ev.id}')`;
-                    html += `<div class="calendar-event-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:3px solid ${ev.color}; font-size:11px; padding:3px 6px;" onclick="${clickAction}">
-                        <div class="event-title" style="font-size:11px;">${Utils.escapeHTML(ev.title)}</div>
-                    </div>`;
+                    if (ev.type === 'class') {
+                        const att = ev.subjectId ? this.attendanceButtons(ev.dateStr, ev.subjectId) : '';
+                        html += `<div class="calendar-event-block calendar-class-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:3px solid ${ev.color}; font-size:11px; padding:2px 4px;" onclick="event.stopPropagation();">
+                            <div class="calendar-class-info">
+                                <div class="event-title" style="font-size:10px;">${Utils.escapeHTML(ev.title)}</div>
+                            </div>
+                            ${att}
+                        </div>`;
+                    } else {
+                        const clickAction = ev.type === 'event'
+                            ? `event.stopPropagation(); CalendarPage.openEventModal('${ev.id}')`
+                            : ev.type === 'task'
+                                ? `event.stopPropagation(); CalendarPage.goToTask('${ev.id}')`
+                                : `event.stopPropagation(); CalendarPage.goToExam('${ev.id}')`;
+                        html += `<div class="calendar-event-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:3px solid ${ev.color}; font-size:11px; padding:3px 6px;" onclick="${clickAction}">
+                            <div class="event-title" style="font-size:11px;">${Utils.escapeHTML(ev.title)}</div>
+                        </div>`;
+                    }
                 });
             });
             html += '</div>';
@@ -690,7 +713,9 @@ const CalendarPage = {
 
         html += '</div></div>';
         container.innerHTML = Utils.sanitize(html);
-        this._scrollToCurrentTime(container);
+        const classStarts = dayColumns.flat(2).filter(i => i.type === 'class').map(i => i.start);
+        const weekHasToday = days.some(d => Utils.isToday(d));
+        this._scrollToCurrentTime(container, weekHasToday ? null : (classStarts.length ? Math.min(...classStarts) : 8));
     },
 
     // ============ DAY VIEW ============
@@ -699,6 +724,7 @@ const CalendarPage = {
         const dayEvents = this.eventsOnDate(this.currentDate);
         const dayTasks = this.tasksOnDate(this.currentDate);
         const dayExams = this.examsOnDate(this.currentDate);
+        const dayDateStr = this._toDateStr(this.currentDate);
         const HOUR_HEIGHT = 60;
 
         const items = [];
@@ -762,12 +788,37 @@ const CalendarPage = {
             items.push({ color, title: ex.topics || ex.subject, subtitle: [ex.subject, ex.room].filter(Boolean).join(' · '), start, end: Math.max(end, start + 1), type: 'exam', id: ex.id });
         });
 
+        const weekday = this.currentDate.getDay();
+        const dayClasses = this.isHoliday(dayDateStr, this.currentDate)
+            ? []
+            : (this.schedule || [])
+                .filter(c => Number(c.day) === weekday)
+                .sort((a, b) => (a.startHour || '').localeCompare(b.startHour || ''));
+
+        dayClasses.forEach(c => {
+                const name = c.subject || c.name || 'Clase';
+                const subject = this.getSubjectForClass(c);
+                const color = subject ? (subject.color || '#6C5CE7') : Utils.getComplementaryColor();
+                const start = this._parseTime(c.startHour) || 8;
+                const end = this._parseTime(c.endHour) || Math.max(start + 1, 9);
+                items.push({
+                    color,
+                    title: name,
+                    subtitle: [c.startHour, c.endHour].filter(Boolean).join(' - ') + (c.room ? ` · ${c.room}` : ''),
+                    start,
+                    end: Math.max(end, start + 0.5),
+                    type: 'class',
+                    id: c.id,
+                    subjectId: subject ? subject.id : null,
+                    dateStr: dayDateStr
+                });
+            });
+
         const columns = this._layoutOverlapping(items);
 
-        const dayDateStr = `${this.currentDate.getFullYear()}-${String(this.currentDate.getMonth() + 1).padStart(2, '0')}-${String(this.currentDate.getDate()).padStart(2, '0')}`;
         const holidayName = this.isHoliday(dayDateStr, this.currentDate) ? this.getHolidayName(dayDateStr, this.currentDate) : '';
 
-        let html = this.renderAttendancePanel(dayDateStr);
+        let html = '';
         if (holidayName) {
             html += `<div class="calendar-holiday-banner">${Utils.escapeHTML(holidayName)} · día festivo</div>`;
         }
@@ -787,21 +838,35 @@ const CalendarPage = {
                 const height = Math.max((ev.end - ev.start) * HOUR_HEIGHT, 20);
                 const widthPct = (100 / (ev._totalCols || 1));
                 const leftPct = (ev._colIndex || 0) * widthPct;
-                const clickAction = ev.type === 'event'
-                    ? `CalendarPage.openEventModal('${ev.id}')`
-                    : ev.type === 'task'
-                        ? `CalendarPage.goToTask('${ev.id}')`
-                        : `CalendarPage.goToExam('${ev.id}')`;
-                html += `<div class="calendar-event-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:4px solid ${ev.color};" onclick="${clickAction}">
-                    <div class="event-title">${Utils.escapeHTML(ev.title)}</div>
-                    ${ev.subtitle ? `<div class="event-time">${Utils.escapeHTML(ev.subtitle)}</div>` : ''}
-                </div>`;
+                if (ev.type === 'class') {
+                    const att = ev.subjectId ? this.attendanceButtons(ev.dateStr, ev.subjectId) : '';
+                    html += `<div class="calendar-event-block calendar-class-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:4px solid ${ev.color};" onclick="event.stopPropagation();">
+                        <div class="calendar-class-info">
+                            <div class="event-title">${Utils.escapeHTML(ev.title)}</div>
+                            ${ev.subtitle ? `<div class="event-time">${Utils.escapeHTML(ev.subtitle)}</div>` : ''}
+                        </div>
+                        ${att}
+                    </div>`;
+                } else {
+                    const clickAction = ev.type === 'event'
+                        ? `CalendarPage.openEventModal('${ev.id}')`
+                        : ev.type === 'task'
+                            ? `CalendarPage.goToTask('${ev.id}')`
+                            : `CalendarPage.goToExam('${ev.id}')`;
+                    html += `<div class="calendar-event-block" style="top:${top}px; height:${height}px; left:calc(${leftPct}% + 2px); width:calc(${widthPct}% - 4px); background:${ev.color}22; color:${ev.color}; border-left:4px solid ${ev.color};" onclick="${clickAction}">
+                        <div class="event-title">${Utils.escapeHTML(ev.title)}</div>
+                        ${ev.subtitle ? `<div class="event-time">${Utils.escapeHTML(ev.subtitle)}</div>` : ''}
+                    </div>`;
+                }
             });
         });
 
         html += '</div></div></div>';
         container.innerHTML = Utils.sanitize(html);
-        this._scrollToCurrentTime(container);
+        const scrollHour = Utils.isToday(this.currentDate)
+            ? null
+            : (dayClasses.length ? Math.min(...dayClasses.map(c => this._parseTime(c.startHour) || 8)) : 8);
+        this._scrollToCurrentTime(container, scrollHour);
     },
 
     // ============ ALL (TODOS) VIEW ============
