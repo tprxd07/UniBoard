@@ -474,8 +474,12 @@ const UniLifePage = {
             <div class="form-group"><label>Aula</label><input type="text" id="class-room" placeholder="Ej: Aula 301"></div>`;
 
         Utils.showModal('Nueva Clase', html, async () => {
+            const subjectName = document.getElementById('class-subject').value;
+            const subjects = await DB.getSubjects().catch(() => []);
+            const subject = subjects.find(s => s.name === subjectName);
             const data = {
-                subject: document.getElementById('class-subject').value,
+                subject: subjectName,
+                subjectId: subject ? subject.id : null,
                 day: parseInt(document.getElementById('class-day').value),
                 startHour: document.getElementById('class-start').value,
                 endHour: document.getElementById('class-end').value,
